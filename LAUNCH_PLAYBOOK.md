@@ -1,5 +1,8 @@
 # RivalPulse — Hackmas 2026 Launch & Profit Playbook
 
+- **Live Production URL:** https://rivalpulse-1000106024902.us-west2.run.app
+- **GitHub Repository:** https://github.com/666-Moonlight/rivalpulse
+
 Built to maximize verified profit for **Context.dev Hackmas 2026 (Track B)**. Every channel post below leads directly to the **no-signup live competitor analyzer above the fold** so prospects experience real value in 5 seconds before seeing the **$9 Launch Pass** and **$19/mo Pro** offer.
 
 ---

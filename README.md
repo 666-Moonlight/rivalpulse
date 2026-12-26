@@ -1,5 +1,8 @@
 # RivalPulse — Competitor Pricing, Changelog & Brand Intelligence Radar
 
+> **Live Cloud Run App:** https://rivalpulse-1000106024902.us-west2.run.app  
+> **GitHub Repository:** https://github.com/666-Moonlight/rivalpulse
+
 **Built for Context.dev Hackmas 2026 (Track B)** — a high-conversion B2B SaaS application powered by **Context.dev** and monetized globally via **Creem** (Merchant of Record, `tax_category: "saas"`).
 
 ## What RivalPulse Does
