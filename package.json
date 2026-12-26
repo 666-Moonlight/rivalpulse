@@ -1,0 +1,26 @@
+{
+  "name": "rivalpulse",
+  "version": "1.0.0",
+  "description": "RivalPulse — Competitor Pricing, Changelog & Brand Intelligence Radar SaaS powered by Context.dev and monetized via Creem.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "test": "node --test test/ssrf.test.mjs test/extractor.test.mjs test/creem-webhook.test.mjs test/server.test.mjs",
+    "test:live": "node --test test/live-smoke.test.mjs",
+    "test:all": "node --test test/*.test.mjs",
+    "creem:sync": "node scripts/sync-creem-catalog.mjs"
+  },
+  "keywords": [
+    "competitor-intelligence",
+    "pricing-monitor",
+    "context-dev",
+    "creem",
+    "saas"
+  ],
+  "license": "MIT"
+}

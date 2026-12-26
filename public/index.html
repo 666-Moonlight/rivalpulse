@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem('color-scheme') ?? 'light dark';
+    } catch {}
+  </script>
+  <title>RivalPulse — Competitor Pricing, Changelog &amp; Brand Intelligence Radar</title>
+  <meta
+    name="description"
+    content="Instant competitor pricing extraction, positioning teardowns, side-by-side battlecards, and automated change alerts powered by Context.dev."
+  >
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand-lockup" href="/">
+        <span class="brand-mark" aria-hidden="true">RP</span>
+        <span class="brand-copy">
+          <span class="brand-name">RivalPulse</span>
+          <span class="brand-sub">Powered by Context.dev</span>
+        </span>
+      </a>
+
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#audit">Live Audit</a>
+        <a href="#battlecard">Battlecard</a>
+        <a href="#watchlist">Watchlist</a>
+        <a href="#pricing">Pricing</a>
+      </nav>
+
+      <div class="header-actions">
+        <span id="planPill" class="plan-pill" title="Current workspace plan">Free Plan</span>
+        <button id="manageBillingBtn" type="button" class="btn btn-ghost btn-sm" hidden>
+          Manage Billing
+        </button>
+        <button id="themeToggle" type="button" class="btn btn-icon" aria-label="Toggle color theme">
+          <span class="theme-icon-light" aria-hidden="true">&#9728;</span>
+          <span class="theme-icon-dark" aria-hidden="true">&#9790;</span>
+          <span class="visually-hidden theme-label-light">Switch to dark theme</span>
+          <span class="visually-hidden theme-label-dark">Switch to light theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="pastDueBanner" class="alert-banner alert-danger" role="alert" hidden>
+    <div class="container alert-banner-inner">
+      <p>
+        <strong>Payment action required:</strong> Your subscription payment is past due. Update your card to keep automated competitor monitoring active.
+      </p>
+      <button id="pastDuePortalBtn" type="button" class="btn btn-sm btn-primary">
+        Update Payment Method
+      </button>
+    </div>
+  </div>
+
+  <div id="checkoutBanner" class="alert-banner alert-success" role="status" hidden>
+    <div class="container alert-banner-inner">
+      <p id="checkoutBannerText">
+        Payment received! Syncing your workspace entitlement from Creem...
+      </p>
+      <button id="dismissCheckoutBanner" type="button" class="btn btn-sm btn-ghost">Dismiss</button>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- Hero + Instant Live Analyzer -->
+    <section id="audit" class="hero">
+      <div class="container">
+        <div class="hero-badges">
+          <span class="badge badge-signal">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Powered by Context.dev Live Web &amp; Brand Intelligence
+          </span>
+          <span id="contextModeBadge" class="badge badge-neutral">Live Scrape + Search Ready</span>
+        </div>
+
+        <h1 class="hero-title">
+          Catch every competitor pricing move before your next sales call.
+        </h1>
+        <p class="hero-lead">
+          Paste any SaaS domain to run an instant live teardown via Context.dev. Extract verified pricing tiers, positioning headlines, recent launches, and build exportable battlecards in seconds.
+        </p>
+
+        <form id="auditForm" class="audit-bar" novalidate>
+          <div class="audit-field">
+            <label for="auditUrl" class="visually-hidden">Competitor domain or pricing URL</label>
+            <input
+              id="auditUrl"
+              name="url"
+              type="text"
+              inputmode="url"
+              autocomplete="url"
+              required
+              placeholder="Enter competitor domain or pricing URL (e.g. linear.app or vercel.com/pricing)"
+              aria-describedby="auditHint"
+              data-error="auditUrlError"
+            >
+            <div id="auditUrlError" class="error-msg">
+              <span role="img" aria-label="Error">&#9888;</span> Enter a public domain or https:// URL (e.g. linear.app).
+            </div>
+          </div>
+          <button id="auditSubmitBtn" type="submit" class="btn btn-primary btn-lg">
+            Run Live Audit
+          </button>
+        </form>
+
+        <div class="hero-meta">
+          <span id="auditHint" class="hint-inline">Try live:</span>
+          <div class="chip-row" role="group" aria-label="Example competitor domains">
+            <button type="button" class="chip" data-sample-url="linear.app">linear.app</button>
+            <button type="button" class="chip" data-sample-url="vercel.com/pricing">vercel.com/pricing</button>
+            <button type="button" class="chip" data-sample-url="resend.com/pricing">resend.com/pricing</button>
+            <button type="button" class="chip" data-sample-url="stripe.com/pricing">stripe.com/pricing</button>
+          </div>
+        </div>
+
+        <div id="auditStatus" class="status-strip" role="status" aria-live="polite" hidden></div>
+        <div id="auditError" class="error-banner" role="alert" hidden></div>
+      </div>
+    </section>
+
+    <!-- Live Audit Result Workbench -->
+    <section id="auditResultsSection" class="section" hidden>
+      <div class="container">
+        <div class="dossier-header card">
+          <div class="dossier-identity">
+            <div id="dossierAvatar" class="brand-avatar" aria-hidden="true">RP</div>
+            <div>
+              <div class="dossier-title-row">
+                <h2 id="dossierName">Competitor</h2>
+                <span id="dossierDomain" class="mono-pill">example.com</span>
+                <span id="dossierMode" class="badge badge-neutral">Context.dev</span>
+              </div>
+              <p id="dossierMeta" class="muted-sm">Observed just now</p>
+              <div id="dossierPalette" class="swatch-row" hidden></div>
+            </div>
+          </div>
+
+          <div class="dossier-actions">
+            <button id="watchAuditedBtn" type="button" class="btn btn-secondary">
+              + Watch Pricing Page
+            </button>
+            <a id="downloadMarkdownBtn" class="btn btn-ghost" href="#" download>
+              Export Markdown
+            </a>
+            <a id="downloadJsonBtn" class="btn btn-ghost" href="#" download>
+              Export JSON
+            </a>
+          </div>
+        </div>
+
+        <!-- Sourced Pricing Matrix -->
+        <div class="card section-gap">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">Sourced Facts</p>
+              <h3>Extracted Pricing Matrix</h3>
+            </div>
+            <a id="pricingSourceLink" class="text-link" href="#" target="_blank" rel="noopener noreferrer">
+              View source page &rarr;
+            </a>
+          </div>
+
+          <div id="pricingEmptyState" class="empty-inline" hidden>
+            No explicit public pricing tiers were detected on this URL. Try auditing their dedicated <code>/pricing</code> page or add it to your Watchlist.
+          </div>
+
+          <div
+            id="pricingTableWrap"
+            tabindex="0"
+            role="region"
+            aria-labelledby="pricingTableCaption"
+            class="table-wrapper"
+          >
+            <table id="pricingTable" class="data-table pricing-table">
+              <caption id="pricingTableCaption" class="visually-hidden">
+                Extracted competitor pricing tiers with billing basis and source links
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Plan</th>
+                  <th scope="col">Displayed Price</th>
+                  <th scope="col">Billing Basis</th>
+                  <th scope="col">Unit</th>
+                  <th scope="col">Observed Highlights</th>
+                  <th scope="col">Source</th>
+                </tr>
+              </thead>
+              <tbody id="pricingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Positioning + Recent Signals Split -->
+        <div class="two-col section-gap">
+          <div class="card">
+            <p class="eyebrow">Sourced Facts</p>
+            <h3>Positioning &amp; Messaging</h3>
+            <dl class="fact-list">
+              <div>
+                <dt>Primary Headline</dt>
+                <dd id="posHeadline">—</dd>
+              </div>
+              <div>
+                <dt>Subheadline</dt>
+                <dd id="posSubheadline">—</dd>
+              </div>
+              <div>
+                <dt>Detected CTAs</dt>
+                <dd id="posCtas" class="tag-list">—</dd>
+              </div>
+              <div>
+                <dt>Key Value Pillars</dt>
+                <dd>
+                  <ul id="posPillars" class="bullet-list"></ul>
+                </dd>
+              </div>
+              <div>
+                <dt>Trust &amp; Proof Signals</dt>
+                <dd>
+                  <ul id="posProof" class="bullet-list"></ul>
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div class="card">
+            <p class="eyebrow">Context.dev Live Search</p>
+            <h3>Recent Launches &amp; Web Signals</h3>
+            <ul id="signalsList" class="signal-list"></ul>
+          </div>
+        </div>
+
+        <!-- Automated Analysis (explicitly separated from sourced facts) -->
+        <div class="card analysis-card section-gap">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">Automated Competitive Analysis</p>
+              <h3>Pricing Motion &amp; Counter-Positioning Playbook</h3>
+            </div>
+            <span id="analysisMotionBadge" class="badge badge-accent">Analyzing...</span>
+          </div>
+          <p id="analysisDisclaimer" class="muted-sm"></p>
+          <div class="kpi-strip">
+            <div class="kpi-box">
+              <span class="kpi-label">Entry Paid Price</span>
+              <strong id="kpiEntryPrice" class="kpi-val">—</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Free Tier Detected</span>
+              <strong id="kpiFreeTier" class="kpi-val">—</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Enterprise Sales Motion</span>
+              <strong id="kpiEnterprise" class="kpi-val">—</strong>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-label">Market Signal Velocity</span>
+              <strong id="kpiVelocity" class="kpi-val">—</strong>
+            </div>
+          </div>
+          <ul id="counterAnglesList" class="playbook-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Side-by-Side Battlecard View -->
+    <section id="battlecard" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Side-by-Side Comparison</p>
+            <h2>Live Competitor Battlecard</h2>
+            <p class="muted">
+              Every domain you audit is stored in your workspace so you can compare pricing motions and headlines side-by-side.
+            </p>
+          </div>
+          <div class="button-group">
+            <button id="exportBattlecardMd" type="button" class="btn btn-secondary">
+              Export Battlecard (.md)
+            </button>
+            <button id="exportBattlecardCsv" type="button" class="btn btn-ghost">
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div id="battlecardEmpty" class="card empty-card">
+          <p>
+            Run 1 or more live competitor audits above to populate your side-by-side pricing &amp; positioning battlecard.
+          </p>
+        </div>
+
+        <div
+          id="battlecardTableWrap"
+          tabindex="0"
+          role="region"
+          aria-labelledby="battlecardCaption"
+          class="table-wrapper card"
+          hidden
+        >
+          <table id="battlecardTable" class="data-table battlecard-table">
+            <caption id="battlecardCaption" class="visually-hidden">
+              Side-by-side competitor battlecard comparing pricing motion, entry price, tiers, and headlines
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Competitor</th>
+                <th scope="col">Pricing Motion</th>
+                <th scope="col">Entry Paid</th>
+                <th scope="col">Detected Tiers</th>
+                <th scope="col">Primary Headline</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="battlecardBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Watchlist & Change Diff Radar -->
+    <section id="watchlist" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Continuous Radar</p>
+            <h2>Competitor Watchlist &amp; Change Diff Engine</h2>
+            <p class="muted">
+              Track pricing pages and changelogs over time. Re-scan anytime via Context.dev to inspect structured pricing and copy diffs.
+            </p>
+          </div>
+          <div id="quotaBadge" class="quota-pill">0 / 1 Free URL used</div>
+        </div>
+
+        <div class="watchlist-grid">
+          <div class="card">
+            <h3>Add Competitor URL</h3>
+            <form id="watchForm" class="stack-form" novalidate>
+              <div class="field">
+                <label for="watchUrl">Pricing or Changelog URL</label>
+                <span id="watchUrlHint" class="field-hint">Public http/https URLs only (SSRF protected)</span>
+                <input
+                  id="watchUrl"
+                  name="url"
+                  type="text"
+                  inputmode="url"
+                  required
+                  placeholder="https://linear.app/pricing"
+                  aria-describedby="watchUrlHint"
+                  data-error="watchUrlError"
+                >
+                <div id="watchUrlError" class="error-msg">
+                  <span role="img" aria-label="Error">&#9888;</span> Enter a valid public competitor URL.
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="watchName">Label (optional)</label>
+                  <input id="watchName" name="name" type="text" placeholder="Linear Pricing">
+                </div>
+                <div class="field">
+                  <label for="watchFrequency">Cadence</label>
+                  <select id="watchFrequency" name="frequencyHours">
+                    <option value="6">Every 6 hours</option>
+                    <option value="24" selected>Daily (24h)</option>
+                    <option value="168">Weekly</option>
+                  </select>
+                </div>
+              </div>
+
+              <label id="contextMonitorSyncRow" class="checkbox-row" hidden>
+                <input id="syncContextMonitor" type="checkbox">
+                <span>Also register scheduled Context.dev Cloud Monitor (API Key active)</span>
+              </label>
+
+              <button id="watchSubmitBtn" type="submit" class="btn btn-primary">
+                Add to Watchlist &amp; Capture Baseline
+              </button>
+            </form>
+            <div id="watchFormMsg" class="inline-feedback" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Slack / Discord / JSON Webhook Alerts</h3>
+                <p class="muted-sm">Receive structured change alerts whenever a re-scan detects pricing or headline changes.</p>
+              </div>
+              <span id="webhookLockBadge" class="badge badge-neutral">Pro / Launch Pass</span>
+            </div>
+
+            <form id="webhookForm" class="stack-form" novalidate>
+              <div class="field">
+                <label for="webhookUrl">Webhook Endpoint URL</label>
+                <span id="webhookHint" class="field-hint">Supports Slack Incoming Webhooks, Discord Webhooks, or any HTTPS JSON receiver</span>
+                <input
+                  id="webhookUrl"
+                  name="webhookUrl"
+                  type="url"
+                  placeholder="https://hooks.slack.com/services/..."
+                  aria-describedby="webhookHint"
+                  data-error="webhookUrlError"
+                >
+                <div id="webhookUrlError" class="error-msg">
+                  <span role="img" aria-label="Error">&#9888;</span> Enter a valid https:// webhook URL.
+                </div>
+              </div>
+              <div class="button-group">
+                <button id="saveWebhookBtn" type="submit" class="btn btn-secondary">
+                  Save Webhook
+                </button>
+                <button id="testWebhookBtn" type="button" class="btn btn-ghost">
+                  Send Test Alert
+                </button>
+              </div>
+            </form>
+            <div id="webhookMsg" class="inline-feedback" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div id="watchlistItems" class="watchlist-cards section-gap"></div>
+      </div>
+    </section>
+
+    <!-- Pricing Section (Creem Merchant of Record) -->
+    <section id="pricing" class="section section-alt">
+      <div class="container">
+        <div class="pricing-header">
+          <p class="eyebrow">Simple, Transparent Pricing</p>
+          <h2>Pay once to launch, or automate continuous radar.</h2>
+          <p class="muted">
+            Instant live audits are free. Upgrade anytime via Creem (Merchant of Record) with global tax receipts and a 14-day refund guarantee.
+          </p>
+
+          <div class="checkout-email-bar">
+            <label for="billingEmail">Optional checkout email (pre-fills Creem receipt):</label>
+            <input
+              id="billingEmail"
+              type="email"
+              autocomplete="email"
+              placeholder="founder@yourcompany.com"
+              data-error="billingEmailError"
+            >
+            <div id="billingEmailError" class="error-msg">
+              <span role="img" aria-label="Error">&#9888;</span> Enter an email address like founder@company.com.
+            </div>
+          </div>
+        </div>
+
+        <div id="billingError" class="error-banner" role="alert" hidden></div>
+
+        <div class="pricing-grid">
+          <article class="price-card">
+            <div class="price-card-top">
+              <p class="plan-tag">Starter</p>
+              <h3>Free Radar</h3>
+              <p class="price-figure"><span class="price-num">$0</span> <span class="price-unit">forever</span></p>
+              <p class="muted-sm">Evaluate any competitor live with zero signup friction.</p>
+            </div>
+            <ul class="plan-features">
+              <li>Instant live competitor audits via Context.dev</li>
+              <li>Structured pricing tier &amp; headline extraction</li>
+              <li>1 watched competitor URL with baseline snapshot</li>
+              <li>Single-competitor Markdown &amp; JSON dossier download</li>
+            </ul>
+            <a href="#audit" class="btn btn-ghost btn-block">Start Auditing Free</a>
+          </article>
+
+          <article class="price-card price-card-featured">
+            <div class="price-card-top">
+              <p class="plan-tag plan-tag-featured">Most Popular &bull; Limited Launch Offer</p>
+              <h3>Launch Pass</h3>
+              <p class="price-figure"><span class="price-num">$9</span> <span class="price-unit">one-time</span></p>
+              <p class="muted-sm">Ideal for indie founders, PMMs, and launch week battlecards.</p>
+            </div>
+            <ul class="plan-features">
+              <li><strong>Unlimited</strong> watched competitor URLs (up to 50)</li>
+              <li>Full pricing &amp; copy snapshot diff history</li>
+              <li>Multi-competitor Battlecard export (Markdown + CSV)</li>
+              <li>Slack, Discord &amp; custom JSON webhook alerts</li>
+              <li>One-time payment &mdash; no recurring subscription</li>
+            </ul>
+            <button
+              type="button"
+              class="btn btn-primary btn-block"
+              data-checkout-plan="launch_pass"
+            >
+              Get Launch Pass &mdash; $9
+            </button>
+          </article>
+
+          <article class="price-card">
+            <div class="price-card-top">
+              <p class="plan-tag">Continuous Intelligence</p>
+              <h3>Pro Monthly</h3>
+              <p class="price-figure"><span class="price-num">$19</span> <span class="price-unit">/ month</span></p>
+              <p class="muted-sm">For teams continuously tracking rival pricing &amp; changelogs.</p>
+            </div>
+            <ul class="plan-features">
+              <li>Everything in Launch Pass included</li>
+              <li>Context.dev Cloud Monitor sync (when API key active)</li>
+              <li>Continuous scheduled pricing &amp; changelog tracking</li>
+              <li>Self-serve invoices &amp; 1-click cancellation via Creem Portal</li>
+            </ul>
+            <button
+              type="button"
+              class="btn btn-secondary btn-block"
+              data-checkout-plan="pro_monthly"
+            >
+              Upgrade to Pro &mdash; $19/mo
+            </button>
+          </article>
+        </div>
+
+        <p class="mor-note">
+          Secure checkout, VAT/GST/sales tax, and receipts handled globally by <strong>Creem</strong> (Merchant of Record). Need help or a refund? Contact <a id="pricingSupportEmail" href="mailto:support@rivalpulse.app">support@rivalpulse.app</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">RP</span>
+          <span class="brand-name">RivalPulse</span>
+        </div>
+        <p class="muted-sm footer-desc">
+          Competitor Pricing, Changelog &amp; Brand Intelligence Radar powered by Context.dev. Payments and global tax compliance managed by Creem.
+        </p>
+        <p class="muted-sm">
+          Workspace ID: <code id="footerWorkspaceId">...</code>
+        </p>
+      </div>
+
+      <div class="footer-links">
+        <h4>Product</h4>
+        <a href="#audit">Live Competitor Audit</a>
+        <a href="#battlecard">Side-by-Side Battlecard</a>
+        <a href="#watchlist">Watchlist &amp; Diffs</a>
+        <a href="#pricing">Pricing</a>
+      </div>
+
+      <div class="footer-links">
+        <h4>Legal &amp; Support</h4>
+        <a href="/terms">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/refund">Refund &amp; Cancellation Policy</a>
+        <a href="/contact">Contact &amp; Support</a>
+        <a id="footerSupportEmail" href="mailto:support@rivalpulse.app">support@rivalpulse.app</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native Modal Dialog for Snapshot & Diff History -->
+  <dialog id="diffDialog" closedby="any" aria-labelledby="diffDialogTitle" class="modal-dialog">
+    <div class="dialog-header">
+      <div>
+        <p class="eyebrow">Snapshot &amp; Diff Timeline</p>
+        <h1 id="diffDialogTitle" class="dialog-title">Competitor Changes</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn btn-ghost btn-sm" aria-label="Close dialog">Close</button>
+      </form>
+    </div>
+    <div id="diffDialogBody" class="dialog-body"></div>
+  </dialog>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
